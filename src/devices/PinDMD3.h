@@ -42,6 +42,11 @@ class PinDMD3
   // 16 colors are exact, shades of a single tint are reduced to 16 levels. Returns false if the frame needs RGB24.
   static bool EncodeColoredGray4(const uint8_t* pData, uint8_t* pBuffer);
 
+  // TEST BUILD ONLY: queue statistics, and switches read from the environment (PINDMD3_COMPACT / PINDMD3_DROP = 0 or 1)
+  static bool TestSwitch(const char* pName);
+  int m_testDropped = 0;
+  int m_testMaxBehind = 0;
+
  private:
   static PinDMD3* Open(const char* pDevice, bool checkFirmware);
   static bool IsValidFirmware(const char* pFirmware);

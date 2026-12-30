@@ -189,11 +189,19 @@ void DMD::PinDMD3Thread()
   std::vector<uint8_t> scaled((size_t)targetWidth * targetHeight * 3);
   std::vector<uint8_t> temp;
 
+  const bool dropStale = PinDMD3::TestSwitch("PINDMD3_DROP");
   OutputLoop(false, 0, nullptr,
              [&](uint8_t slot, uint16_t position, uint16_t)
              {
                // Serial writes can be slower than the source: drop stale frames instead of showing them late.
-               if ((uint16_t)(m_updateBufferQueuePosition.load(std::memory_order_acquire) - position) > 1) return;
+               const uint16_t behind =
+                   (uint16_t)(m_updateBufferQueuePosition.load(std::memory_order_acquire) - position);
+               if (behind > 1 && dropStale)
+               {
+                 m_pPinDMD3->m_testDropped++;
+                 return;
+               }
+               m_pPinDMD3->m_testMaxBehind = std::max(m_pPinDMD3->m_testMaxBehind, (int)behind);
 
                if (DecodeUpdate(*m_pUpdateBufferQueue[slot], *decoder) == DecodedKind::None) return;
                if (!ScaleFrameToTarget(decoder->rgb24, decoder->width, decoder->height, scaled.data(), targetWidth,

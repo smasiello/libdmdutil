@@ -31,6 +31,9 @@ PinDMD3::PinDMD3(struct sp_port* pSerialPort, const char* pFirmware)
 
   memset(m_coloredGray4Buffer, 0, sizeof(m_coloredGray4Buffer));
   m_supportsColoredGray4 = ParseRevision(m_firmware) >= PINDMD3_COLORED_GRAY4_MIN_REVISION;
+  if (!TestSwitch("PINDMD3_COMPACT")) m_supportsColoredGray4 = false;
+  Log(DMDUtil_LogLevel_INFO, "PinDMD3 test switches: compact=%d drop=%d", TestSwitch("PINDMD3_COMPACT") ? 1 : 0,
+      TestSwitch("PINDMD3_DROP") ? 1 : 0);
   Log(DMDUtil_LogLevel_INFO, "PinDMD3 16 color frames: %s", m_supportsColoredGray4 ? "enabled" : "not supported");
 }
 
@@ -105,6 +108,12 @@ bool PinDMD3::IsValidFirmware(const char* pFirmware)
   if (*p == 'R' || *p == 'r') p++;
 
   return *p == 0;
+}
+
+bool PinDMD3::TestSwitch(const char* pName)
+{
+  const char* const pValue = getenv(pName);
+  return !pValue || pValue[0] != '0';
 }
 
 int PinDMD3::ParseRevision(const char* pFirmware)
@@ -285,8 +294,9 @@ void PinDMD3::UpdateRGB24(const uint8_t* pData)
   longest = std::max(longest, ms);
   if (frames == 300)
   {
-    Log(DMDUtil_LogLevel_INFO, "PinDMD3 timing: %d frames, %d compact, average write %.2f ms, longest %.2f ms", frames,
-        compact, total / frames, longest);
+    Log(DMDUtil_LogLevel_INFO, "PinDMD3 timing: %d frames, %d compact, average write %.2f ms, longest %.2f ms, dropped %d, max queue %d",
+        frames, compact, total / frames, longest, m_testDropped, m_testMaxBehind);
+    m_testDropped = m_testMaxBehind = 0;
     frames = compact = 0;
     total = longest = 0.;
   }
