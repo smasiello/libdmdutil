@@ -201,7 +201,7 @@ void DMD::PinDMD3Thread()
                  m_pPinDMD3->m_testDropped++;
                  return;
                }
-               m_pPinDMD3->m_testMaxBehind = std::max(m_pPinDMD3->m_testMaxBehind, (int)behind);
+               if (behind > m_pPinDMD3->m_testMaxBehind) m_pPinDMD3->m_testMaxBehind = behind;
 
                if (DecodeUpdate(*m_pUpdateBufferQueue[slot], *decoder) == DecodedKind::None) return;
                if (!ScaleFrameToTarget(decoder->rgb24, decoder->width, decoder->height, scaled.data(), targetWidth,
