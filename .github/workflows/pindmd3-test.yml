@@ -1,0 +1,43 @@
+name: pinDMD3 test DLL
+on:
+  push:
+    branches: [pindmd3-test]
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+# Same options as the VPX Windows x64 build of libdmdutil, so dmdutil64.dll can replace the one of the DMDUtil plugin
+env:
+  ENABLE_SERUM: "OFF"
+  ENABLE_VNI: "OFF"
+  ENABLE_PUP: "OFF"
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: microsoft/setup-msbuild@v3
+      - name: Install dependencies
+        run: |
+          /c/msys64/usr/bin/bash.exe -l -c "pacman -S --noconfirm \
+            make diffutils autoconf automake libtool \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-libwinpthread \
+            mingw-w64-ucrt-x86_64-cmake"
+      - name: Build
+        run: |
+          ./platforms/win/x64/external.sh
+          cmake -G "Visual Studio 18 2026" -DPLATFORM=win -DARCH=x64 \
+            -DBUILD_SHARED=ON -DBUILD_STATIC=OFF \
+            -DENABLE_SERUM=OFF -DENABLE_VNI=OFF -DENABLE_PUP=OFF -B build
+          cmake --build build --config Release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dmdutil64-pindmd3-test
+          path: build/Release/dmdutil64.dll
+          if-no-files-found: error
